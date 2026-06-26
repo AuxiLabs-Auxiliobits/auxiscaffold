@@ -1,0 +1,21 @@
+.PHONY: dev run test install clean
+
+# Start the MCP server with Inspector UI (development)
+dev:
+	mcp dev "src/{{ package_name }}/server.py"
+
+# Start the MCP server directly (no Inspector UI)
+run:
+	mcp run "src/{{ package_name }}/server.py"
+
+# Run tests
+test:
+	python -m pytest
+
+# Install all dependencies (including dev extras)
+install:
+	pip install -e ".[dev]"
+
+# Remove build artefacts
+clean:
+	rm -rf build dist *.egg-info __pycache__ .pytest_cache

@@ -1,0 +1,28 @@
+"""Request models for {{ server_name }}.
+
+One Pydantic model per tool, mirroring each tool's parameters.
+"""
+
+from __future__ import annotations
+
+from typing import Any, Optional
+
+from pydantic import BaseModel, Field
+
+{% for tool in tools %}
+
+class {{ tool.name | pascal_case }}Request(BaseModel):
+    """Request parameters for {{ tool.name }}."""
+
+{% for param in tool.parameters %}
+{% if param.required %}
+    {{ param.name }}: {{ param.type }} = Field(..., description="{{ param.description }}")
+{% else %}
+    {{ param.name }}: Optional[{{ param.type }}] = Field({{ param.default | python_literal }}, description="{{ param.description }}")
+{% endif %}
+{% endfor %}
+{% if not tool.parameters %}
+    pass
+{% endif %}
+
+{% endfor %}

@@ -1,0 +1,49 @@
+[project]
+name = "{{ package_name }}"
+version = "{{ version }}"
+description = "{{ description }}"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "{{ author }}" }]
+
+dependencies = [
+    "mcp[cli]>=1.0.0",
+    "pydantic>=2.0.0",
+    "python-dotenv>=1.0.0",
+    "uv>=0.1.0",
+{% for dep in python_dependencies %}
+    "{{ dep }}",
+{% endfor %}
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=9.0.0",
+    "pytest-asyncio>=0.23.0",
+    "taskipy>=1.12.0",
+]
+
+[project.scripts]
+{{ package_name }} = "{{ package_name }}.server:app"
+
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+pythonpath = ["src"]
+
+[tool.taskipy.tasks]
+dev  = 'mcp dev "src/{{ package_name }}/server.py"'
+run  = 'mcp run "src/{{ package_name }}/server.py"'
+test = "python -m pytest"
+lint = "python -m py_compile src/{{ package_name }}/server.py && echo OK"
+
+[tool.pyright]
+include = ["src"]
+pythonVersion = "3.10"

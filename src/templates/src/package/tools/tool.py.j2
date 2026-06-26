@@ -1,0 +1,35 @@
+"""{{ tool.name }} — {{ tool.description }}
+
+Tool implementation for the {{ server_name }} MCP server.
+TODO: Replace the NotImplementedError with your business logic.
+"""
+
+from __future__ import annotations
+
+from {{ package_name }}.models.requests import {{ tool.name | pascal_case }}Request
+from {{ package_name }}.models.responses import {{ tool.name | pascal_case }}Response
+
+
+def {{ tool.name }}(
+{% for param in tool.required_params %}
+    {{ param.name }}: {{ param.type }},
+{% endfor %}
+{% for param in tool.optional_params %}
+    {{ param.name }}: {{ param.type }} = {{ param.default | python_literal }},
+{% endfor %}
+) -> {{ tool.return_type }}:
+    """{{ tool.description }}
+
+    Args:
+{% for param in tool.required_params %}
+        {{ param.name }}: {{ param.description }}
+{% endfor %}
+{% for param in tool.optional_params %}
+        {{ param.name }}: {{ param.description }} (default: {{ param.default | python_literal }})
+{% endfor %}
+
+    Returns:
+        {{ tool.return_description }}
+    """
+    # TODO: Implement {{ tool.name }}
+    raise NotImplementedError("{{ tool.name }} is not yet implemented")

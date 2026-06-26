@@ -1,0 +1,9 @@
+# {{ server_name }} — runtime dependencies (pinned)
+# Install: pip install -r requirements.txt
+
+mcp[cli]>=1.0.0
+pydantic>=2.0.0
+python-dotenv>=1.0.0
+{% for dep in python_dependencies %}
+{{ dep }}
+{% endfor %}

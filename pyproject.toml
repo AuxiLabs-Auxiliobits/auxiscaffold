@@ -1,24 +1,58 @@
-[build-system]
-requires = ["setuptools>=68", "wheel"]
-build-backend = "setuptools.backends.legacy:build"
-
 [project]
 name = "auxiscaffold"
-version = "0.1.0"
-description = "Developer Tool · CLI that generates production-ready MCP server boilerplate from a plain-English domain description"
+version = "0.1.9"
+description = "Generate production-ready MCP server scaffolds from plain-English descriptions using AI"
 readme = "README.md"
-license = { file = "LICENSE" }
 requires-python = ">=3.10"
-keywords = ["agentic-ai", "mcp", "finance", "ap-automation", "auxiliobits"]
+license = "MIT"
+authors = [
+    { name = "Navdeep Singh", email = "navdeep.singh@auxiliobits.com" },
+    { name = "Sanya Sachdeva", email = "sanya.sachdeva@auxiliobits.com" },
+]
+keywords = ["mcp", "model-context-protocol", "scaffold", "codegen", "ai", "cli", "anthropic"]
 classifiers = [
     "Development Status :: 3 - Alpha",
+    "Environment :: Console",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
-    "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Code Generators",
+    "Topic :: Utilities",
 ]
+dependencies = [
+    "anthropic>=0.105.2",
+    "jinja2>=3.1.6",
+    "mcp>=1.27.2",
+    "pydantic>=2.13.4",
+    "rich>=15.0.0",
+    "structlog>=25.5.0",
+    "typer>=0.26.4",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=9.0.3",
+]
+
+[project.scripts]
+auxiscaffold = "src.cli:app"
+
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["src*"]
+
+[tool.setuptools.package-data]
+src = [
+    "templates/*.j2",
+    "templates/**/*.j2",
+    "templates/.*.j2",
+    "templates/.github/workflows/*.j2",
+]
+
 
 [project.urls]
 Homepage = "https://github.com/AuxiLabs-Auxiliobits/auxiscaffold"

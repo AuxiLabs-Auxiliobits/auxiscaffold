@@ -1,0 +1,47 @@
+"""Per-tool test for {{ tool.name }}.
+
+Tests for the {{ tool.name }} tool in the {{ server_name }} MCP server.
+TODO: Replace stub values with realistic test data and assertions.
+"""
+
+from __future__ import annotations
+
+import pytest
+
+from {{ package_name }}.tools.{{ tool.name }} import {{ tool.name }}
+from {{ package_name }}.models.requests import {{ tool.name | pascal_case }}Request
+from {{ package_name }}.models.responses import {{ tool.name | pascal_case }}Response
+
+
+class Test{{ tool.name | pascal_case }}:
+    """Tests for {{ tool.name }}."""
+
+    def test_{{ tool.name }}_raises_not_implemented(self):
+        """Scaffold guard: remove once implemented."""
+        with pytest.raises(NotImplementedError):
+            {{ tool.name }}(
+{% for param in tool.required_params %}
+                {{ param.name }}={{ param | stub_value }},
+{% endfor %}
+            )
+
+    def test_{{ tool.name }}_request_model_valid(self):
+        """Request model accepts valid inputs."""
+        req = {{ tool.name | pascal_case }}Request(
+{% for param in tool.required_params %}
+            {{ param.name }}={{ param | stub_value }},
+{% endfor %}
+        )
+{% for param in tool.required_params %}
+        assert req.{{ param.name }} == {{ param | stub_value }}
+{% endfor %}
+
+    # TODO: Add meaningful tests once {{ tool.name }} is implemented:
+    #
+    # def test_{{ tool.name }}_success(self):
+    #     result = {{ tool.name }}(
+{% for param in tool.required_params %}
+    #         {{ param.name }}={{ param | stub_value }},
+{% endfor %}
+    #     )
+    #     assert result is not None

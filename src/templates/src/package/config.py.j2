@@ -1,0 +1,35 @@
+"""Configuration for {{ server_name }}.
+
+Loads settings from environment variables and .env file.
+"""
+
+from __future__ import annotations
+
+import os
+
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:
+    pass
+
+
+class Config:
+    """Central configuration for {{ server_name }}."""
+
+    # Server identity
+    SERVER_NAME: str = os.getenv("SERVER_NAME", "{{ server_name }}")
+    SERVER_VERSION: str = os.getenv("SERVER_VERSION", "{{ version }}")
+    ENVIRONMENT: str = os.getenv("ENVIRONMENT", "development")
+    DEBUG: bool = os.getenv("DEBUG", "false").lower() == "true"
+
+    # Logging
+    LOG_LEVEL: str = os.getenv("LOG_LEVEL", "INFO")
+
+    # Add domain-specific config below
+    # Example:
+    # DATABASE_URL: str = os.getenv("DATABASE_URL", "sqlite:///data.db")
+    # API_KEY: str = os.getenv("API_KEY", "")
+
+
+config = Config()

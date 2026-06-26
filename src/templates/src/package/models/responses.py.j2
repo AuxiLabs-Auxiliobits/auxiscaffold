@@ -1,0 +1,21 @@
+"""Response models for {{ server_name }}.
+
+One Pydantic model per tool representing the structured output.
+"""
+
+from __future__ import annotations
+
+from typing import Any, Optional
+
+from pydantic import BaseModel, Field
+
+{% for tool in tools %}
+
+class {{ tool.name | pascal_case }}Response(BaseModel):
+    """Response model for {{ tool.name }}."""
+
+    success: bool = Field(True, description="Whether the operation succeeded")
+    data: dict[str, Any] = Field(default_factory=dict, description="{{ tool.return_description }}")
+    error: Optional[str] = Field(None, description="Error message if the operation failed")
+
+{% endfor %}
