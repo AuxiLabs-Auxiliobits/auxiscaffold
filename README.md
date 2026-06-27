@@ -67,14 +67,17 @@ The LLM **never writes code**. It only fills in a structured JSON schema. All so
 | Feature | Description |
 |---|---|
 | **Domain Analyzer** | Extracts tools, parameters, and return types from plain English using Claude `tool_use` |
-| **Scaffold Generator** | Renders a complete `src/`-layout MCP server project — 29 files — from a single command |
-| **Tool Stub Generator** | Adds a new tool to an existing project (`add-tool`), updating all aggregator files |
+| **Scaffold Generator** | Renders a complete `src/`-layout MCP server project — 29+ files — from a single command |
+| **Smart `add-tool`** | Context-aware: scaffolds a stub, or generates a full implementation via Claude if the tool already exists |
+| **`remove-tool`** | Removes a tool and all its related files, with a confirmation guard |
+| **`evolve`** | AI-driven project evolution — analyses your project, proposes additions/removals, applies with confirmation |
+| **`ask` (Auxi)** | Project-aware AI assistant — asks about your own codebase using live context |
 | **Rename Tool** | Renames a tool across all files — source, tests, models, imports — with `rename-tool` |
 | **README Generator** | Regenerates the project README from the saved spec after any change |
 | **Input Validation** | Rejects empty or symbol-only descriptions before calling the API |
 | **Duplicate Prevention** | Prevents duplicate tool names in `add-tool` and `rename-tool` |
-| **Doctor** | Health check — Python version, API key, packages, bundled templates |
-| **Run Shortcuts** | `task dev`, `task run`, `task test` — like `npm run dev` — in every generated project |
+| **Doctor** | 5-section health check: environment, project structure, per-tool status, tests, documentation + scored summary |
+| **Run Shortcuts** | `task dev`,`task run`, `task test` — like `npm run dev` — in every generated project |
 
 ---
 
@@ -209,19 +212,52 @@ You can open this folder in **Visual Studio Code** (`code finance_reconciliation
 
 ---
 
-### Step 6 — Add more tools (optional)
+### Step 6 — Add, implement, or evolve tools (optional)
 
-Add a new tool to the existing project at any time:
+**Add a new tool scaffold:**
 
 ```bash
 auxiscaffold add-tool "validate duplicate invoices" --dir finance_reconciliation_server
 ```
 
-This creates the per-tool file, test file, and updates `server.py`, `tools/__init__.py`, `models/requests.py`, and `models/responses.py` automatically.
+`add-tool` is context-aware — it detects the current state of the tool and acts accordingly:
+
+| State | What it does |
+|---|---|
+| Tool doesn't exist yet | Scaffolds stub file + test + model entries |
+| Tool exists as scaffold (`NotImplementedError`) | Generates a full implementation via Claude and injects it |
+| Tool already implemented | Regenerates the implementation based on an updated description |
+
+**Remove a tool:**
+
+```bash
+auxiscaffold remove-tool validate_duplicate_invoices --dir finance_reconciliation_server
+```
+
+Removes the tool file, test file, and all references from `__init__.py`, `server.py`, and models.
+
+**Evolve the whole project with a new requirement:**
+
+```bash
+auxiscaffold evolve "add support for multi-currency reconciliation" --dir finance_reconciliation_server
+```
+
+AuxiScaffold analyses the existing project, proposes a plan (tools to add/remove/update, dependencies to change), shows it to you for confirmation, then applies it.
 
 ---
 
-### Step 7 — Rename a tool (optional)
+### Step 7 — Ask Auxi about your project (optional)
+
+Auxi is a project-aware AI assistant that reads your live codebase before answering:
+
+```bash
+auxiscaffold ask "How does the GL reconciliation tool handle unposted transactions?" --dir finance_reconciliation_server
+auxiscaffold ask "What would I need to add to support multi-currency?" --dir finance_reconciliation_server
+```
+
+---
+
+### Step 8 — Rename a tool (optional)
 
 ```bash
 auxiscaffold rename-tool validate_duplicate_invoice validate_payments --dir finance_reconciliation_server
@@ -231,7 +267,7 @@ Renames the tool file, test file, and all imports across the project. Special ch
 
 ---
 
-### Step 8 — Regenerate the README (optional)
+### Step 9 — Regenerate the README (optional)
 
 After adding or renaming tools, regenerate the project's own README:
 
@@ -241,17 +277,19 @@ auxiscaffold generate-readme --dir finance_reconciliation_server
 
 ---
 
-### Step 9 — Explore all commands
+### Step 10 — Explore all commands
 
 ```bash
 auxiscaffold --help
 auxiscaffold new --help
 auxiscaffold add-tool --help
+auxiscaffold evolve --help
+auxiscaffold ask --help
 ```
 
 ---
 
-### Step 10 — Set up the generated project
+### Step 11 — Set up the generated project
 
 Navigate into the generated project folder and create a virtual environment:
 
@@ -272,11 +310,21 @@ pip install -e ".[dev]"
 
 ---
 
-### Step 11 — Run the MCP server and open the Inspector
+### Step 12 — Run the MCP server and open the Inspector
 
 The MCP Inspector is a browser UI where you can visualise all your tools, call them with test inputs, and see the responses — without needing Claude Desktop.
 
-**Option A — task shortcuts (recommended, like `npm run dev`)**
+> **Prerequisite:** Node.js must be installed (required for the Inspector UI). Get it at [nodejs.org](https://nodejs.org).
+
+**Option A — `tasks.ps1` (Windows, no extra tools needed)**
+
+```powershell
+.\tasks.ps1 dev     # starts server + opens MCP Inspector in browser
+.\tasks.ps1 run     # starts server only (no browser, for Claude Desktop)
+.\tasks.ps1 test    # runs all pytest tests
+```
+
+**Option B — `task` shortcuts (any OS, after `pip install -e ".[dev]"`)**
 
 ```bash
 task dev     # starts server + opens MCP Inspector in browser
@@ -284,7 +332,7 @@ task run     # starts server only (no browser, for Claude Desktop)
 task test    # runs all pytest tests
 ```
 
-**Option B — Makefile (macOS / Linux)**
+**Option C — Makefile (macOS / Linux)**
 
 ```bash
 make dev
@@ -292,21 +340,21 @@ make run
 make test
 ```
 
-**Option C — full command (Windows/Mac/Linux)**
+**Option D — direct commands (any OS)**
 
 ```bash
-# Replace the path with your actual package name
-.venv\Scripts\mcp dev "src/finance_reconciliation_server/server.py"   # Windows
-.venv/bin/mcp dev "src/finance_reconciliation_server/server.py"        # macOS/Linux
+# With Inspector (requires Node.js)
+npx @modelcontextprotocol/inspector python "src/<package_name>/server.py"
+
+# Without Inspector (raw stdio server)
+python "src/<package_name>/server.py"
 ```
 
-> **Important on Windows:** use forward slashes (`/`) in the path, not backslashes.
-
-The MCP Inspector opens at `http://localhost:5173`. You will see every tool listed with its input schema. Click a tool, fill in test values, and call it — live.
+The MCP Inspector opens at `http://localhost:6274` (or similar). You will see every tool listed with its input schema. Click a tool, fill in test values, and call it — live.
 
 ---
 
-### Step 12 — Connect to Claude Desktop (optional)
+### Step 13 — Connect to Claude Desktop (optional)
 
 To use your MCP server tools directly inside Claude Desktop, add it to the config file.
 
@@ -334,11 +382,14 @@ Restart Claude Desktop — your tools will appear in the tool list automatically
 
 | Command | Description |
 |---|---|
-| `auxiscaffold new DESCRIPTION` | Create a new MCP server project from a description |
-| `auxiscaffold add-tool DESCRIPTION` | Add a tool to an existing project |
+| `auxiscaffold new DESCRIPTION` | Generate a new MCP server project from a plain-English description |
+| `auxiscaffold add-tool DESCRIPTION` | Add, implement, or update a tool (context-aware 3-state) |
+| `auxiscaffold remove-tool NAME` | Remove a tool and all its related files |
 | `auxiscaffold rename-tool OLD NEW` | Rename a tool across all project files |
-| `auxiscaffold generate-readme` | Regenerate the project README from saved spec |
-| `auxiscaffold doctor` | Check environment health |
+| `auxiscaffold evolve REQUIREMENT` | AI-driven evolution of the whole project based on a new requirement |
+| `auxiscaffold ask QUESTION` | Ask Auxi, the project-aware AI assistant, about your codebase |
+| `auxiscaffold generate-readme` | Regenerate the project README from the saved spec |
+| `auxiscaffold doctor` | Comprehensive environment + project health check |
 
 ### `new`
 
@@ -355,9 +406,56 @@ auxiscaffold new "my server" --overwrite        # replace existing directory
 
 ### `add-tool`
 
+Context-aware — detects the tool's current state and acts accordingly:
+
 ```bash
+# First call: scaffolds a stub
 auxiscaffold add-tool "validate duplicate invoices" --dir finance_reconciliation_server
+
+# Second call (stub exists): generates a full Claude implementation
+auxiscaffold add-tool "validate duplicate invoices" --dir finance_reconciliation_server
+
+# Or update with a revised description
+auxiscaffold add-tool "validate duplicate invoices with tolerance threshold" --dir finance_reconciliation_server
 ```
+
+| Option | Default | Description |
+|---|---|---|
+| `--dir / -d` | `.` | Path to existing project |
+
+### `remove-tool`
+
+```bash
+auxiscaffold remove-tool validate_duplicate_invoices --dir finance_reconciliation_server
+# skip confirmation prompt:
+auxiscaffold remove-tool validate_duplicate_invoices --yes --dir finance_reconciliation_server
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `--dir / -d` | `.` | Path to existing project |
+| `--yes / -y` | `false` | Skip confirmation prompt |
+
+### `evolve`
+
+```bash
+auxiscaffold evolve "add support for multi-currency reconciliation" --dir finance_reconciliation_server
+```
+
+Runs a 6-step pipeline: load spec → check consistency → analyse with Claude → show plan → confirm → apply.
+
+| Option | Default | Description |
+|---|---|---|
+| `--dir / -d` | `.` | Path to existing project |
+
+### `ask`
+
+```bash
+auxiscaffold ask "How does GL reconciliation handle unposted transactions?" --dir finance_reconciliation_server
+auxiscaffold ask "What would I need to add for multi-currency support?" --dir finance_reconciliation_server
+```
+
+Auxi reads your live spec, source files, and tests before answering — context-aware, not generic.
 
 | Option | Default | Description |
 |---|---|---|
@@ -383,28 +481,42 @@ auxiscaffold generate-readme --dir finance_reconciliation_server
 
 ```bash
 auxiscaffold doctor
+auxiscaffold doctor --dir finance_reconciliation_server   # inspect a specific project
 ```
 
-Checks Python ≥ 3.10, `ANTHROPIC_API_KEY`, all required packages, and all bundled templates.
+Runs a scored 5-section health check:
+
+| Section | What it checks |
+|---|---|
+| **Environment** | Python ≥ 3.10, virtual env, API key, required packages, templates, Git |
+| **Project** | `.auxiscaffold.json` validity, scaffold version, required directories and core files |
+| **Tool Health** | Per-tool: file exists, stub vs implemented, registered in `__init__.py`, model coverage |
+| **Tests** | Per-tool test file present, fixtures directory, stub-only guard detection |
+| **Documentation** | README present with all tools referenced, `docs/api.md`, `docs/architecture.md` |
+
+Outputs a progress-bar score per section (green ≥ 90%, yellow ≥ 70%, red < 70%) plus prioritised recommendations.
 
 ---
 
 ## Run Shortcuts (in generated projects)
 
-Every project generated by AuxiScaffold includes `taskipy` and a `Makefile` so you can run common actions with short commands — just like `npm run dev`.
+Every project generated by AuxiScaffold includes a `tasks.ps1` (Windows), `taskipy` tasks, and a `Makefile` so you can run common actions with short commands — just like `npm run dev`.
 
-| Command | What it does |
-|---|---|
-| `task dev` | Start server + open MCP Inspector in browser |
-| `task run` | Start server only (no Inspector, for production / Claude Desktop) |
-| `task test` | Run pytest |
-| `task lint` | Quick syntax check |
-| `make dev` | Same as `task dev` (Linux/macOS) |
-| `make run` | Same as `task run` (Linux/macOS) |
+| Command | Platform | What it does |
+|---|---|---|
+| `.\tasks.ps1 dev` | Windows (no extra tools) | Start server + open MCP Inspector in browser |
+| `.\tasks.ps1 run` | Windows (no extra tools) | Start raw server (no browser, for Claude Desktop) |
+| `.\tasks.ps1 test` | Windows (no extra tools) | Run pytest |
+| `.\tasks.ps1 install` | Windows (no extra tools) | `pip install -e ".[dev]"` |
+| `task dev` | Any OS (needs `pip install -e ".[dev]"`) | Start server + open MCP Inspector |
+| `task run` | Any OS | Start raw server |
+| `task test` | Any OS | Run pytest |
+| `task lint` | Any OS | Quick syntax check |
+| `make dev` | macOS / Linux | Start server + open MCP Inspector |
+| `make run` | macOS / Linux | Start raw server |
+| `make test` | macOS / Linux | Run pytest |
 
-> **`mcp dev` vs `mcp run`**
-> - `mcp dev` — server + MCP Inspector browser UI. Use this during development to test tools.
-> - `mcp run` — server only, no browser. Use this when Claude Desktop connects to it.
+> `task` is provided by [taskipy](https://github.com/taskipy/taskipy) — installed with `pip install -e ".[dev]"`.
 
 ---
 

@@ -61,6 +61,7 @@ _TEMPLATE_MAP: list[tuple[str, str]] = [
     ("docker-compose.yml.j2",                  "docker-compose.yml"),
     ("Dockerfile.j2",                          "Dockerfile"),
     ("Makefile.j2",                            "Makefile"),
+    ("tasks.ps1.j2",                           "tasks.ps1"),
 ]
 
 # Per-tool templates: rendered once per tool.
@@ -91,17 +92,64 @@ def _pascal_case(value: str) -> str:
 
 
 def _stub_value(param: dict) -> str:
-    """Return a sensible test stub literal for a parameter dict."""
-    defaults = {
-        "str":   '"test"',
-        "int":   "0",
-        "float": "0.0",
-        "bool":  "False",
-        "list":  "[]",
-        "dict":  "{}",
-        "Any":   "None",
-    }
-    return defaults.get(param.get("type", "str"), "None")
+    """Return a realistic, validation-safe test stub for a parameter dict.
+
+    Uses the parameter name to pick domain-appropriate sample data so that
+    generated scaffold tests pass common input-validation guards (non-empty
+    list, non-zero number, non-blank string) without any manual editing.
+    """
+    name = (param.get("name") or "").lower()
+    ptype = param.get("type", "str")
+
+    if ptype == "str":
+        if any(k in name for k in ("date", "period", "start", "end", "as_of", "from", "to")):
+            return '"2024-01-01"'
+        if any(k in name for k in ("currency", "code")):
+            return '"USD"'
+        if any(k in name for k in ("type", "category", "kind", "status", "mode")):
+            return '"standard"'
+        if any(k in name for k in ("id", "identifier", "key", "ref", "number")):
+            return '"TEST-001"'
+        if any(k in name for k in ("url", "uri", "path", "file")):
+            return '"https://example.com"'
+        return '"test_value"'
+
+    if ptype == "list":
+        if any(k in name for k in ("amount", "balance", "value", "price", "total", "cost", "fee")):
+            return "[100.0, 250.0, 50.0]"
+        if any(k in name for k in ("record", "transaction", "entry", "item", "row", "data", "statement")):
+            return '[{"id": "TX-001", "amount": 100.0, "date": "2024-01-01"}]'
+        if any(k in name for k in ("categorize", "category", "group", "by", "field", "dimension")):
+            return '["type", "amount"]'
+        if any(k in name for k in ("date", "period")):
+            return '["2024-01-01", "2024-01-02"]'
+        if any(k in name for k in ("id", "key", "code", "name")):
+            return '["ITEM-001", "ITEM-002"]'
+        return "[1.0, 2.0, 3.0]"
+
+    if ptype == "float":
+        if any(k in name for k in ("pct", "percent", "ratio", "rate", "threshold", "tolerance", "variance", "margin")):
+            return "5.0"
+        if any(k in name for k in ("amount", "balance", "value", "price", "cost", "total")):
+            return "100.0"
+        return "1.0"
+
+    if ptype == "int":
+        if any(k in name for k in ("day", "hour", "minute", "second", "timeout", "retry")):
+            return "3"
+        if any(k in name for k in ("limit", "max", "count", "size", "num")):
+            return "10"
+        return "1"
+
+    if ptype == "bool":
+        return "False"
+
+    if ptype == "dict":
+        if any(k in name for k in ("rule", "criteria", "filter", "condition")):
+            return '{"field": "amount", "operator": "eq"}'
+        return '{"key": "value"}'
+
+    return "None"
 
 
 # ---------------------------------------------------------------------------

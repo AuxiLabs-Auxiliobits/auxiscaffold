@@ -1,0 +1,57 @@
+# tasks.ps1 — Windows task runner for {{ server_name }}
+# Usage:  .\tasks.ps1 dev | run | test | install | clean
+#
+# No extra tools required — works with any activated Python venv.
+# Cross-platform alternative: install dev extras then use 'task <name>'
+#   pip install -e ".[dev]"  →  task dev / task run / task test
+
+param(
+    [Parameter(Position = 0)]
+    [string]$Task = "help"
+)
+
+$ServerPath = "src/{{ package_name }}/server.py"
+
+switch ($Task.ToLower()) {
+    "dev" {
+        Write-Host "Starting MCP Inspector (browser will open)..." -ForegroundColor Cyan
+        Write-Host "(Requires: pip install -e '.[dev]' first)" -ForegroundColor DarkGray
+        npx @modelcontextprotocol/inspector python $ServerPath
+    }
+    "run" {
+        Write-Host "Starting MCP server (no UI)..." -ForegroundColor Cyan
+        Write-Host "(Requires: pip install -e '.' first)" -ForegroundColor DarkGray
+        python $ServerPath
+    }
+    "test" {
+        Write-Host "Running tests..." -ForegroundColor Cyan
+        python -m pytest
+    }
+    "install" {
+        Write-Host "Installing dependencies (including dev extras)..." -ForegroundColor Cyan
+        pip install -e ".[dev]"
+    }
+    "clean" {
+        Write-Host "Removing build artefacts..." -ForegroundColor Yellow
+        @("build", "dist", "*.egg-info", "__pycache__", ".pytest_cache") | ForEach-Object {
+            Get-Item $_ -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force
+        }
+        Write-Host "Clean." -ForegroundColor Green
+    }
+    default {
+        Write-Host ""
+        Write-Host "  tasks.ps1 — {{ server_name }}" -ForegroundColor Cyan
+        Write-Host ""
+        Write-Host "  Usage:  .\tasks.ps1 <task>" -ForegroundColor White
+        Write-Host ""
+        Write-Host "  Tasks:" -ForegroundColor White
+        Write-Host "    dev      Start MCP Inspector UI (development, opens browser)"
+        Write-Host "    run      Start raw MCP server   (what Claude Desktop connects to)"
+        Write-Host "    test     Run pytest"
+        Write-Host "    install  pip install -e '.[dev]'  (run this first!)"
+        Write-Host "    clean    Remove build artefacts"
+        Write-Host ""
+        Write-Host "  Tip: after 'install', you can also use 'task dev / task run / task test'" -ForegroundColor DarkGray
+        Write-Host ""
+    }
+}

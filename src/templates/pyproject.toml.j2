@@ -7,10 +7,9 @@ requires-python = ">=3.10"
 authors = [{ name = "{{ author }}" }]
 
 dependencies = [
-    "mcp[cli]>=1.0.0",
+    "mcp>=1.0.0",
     "pydantic>=2.0.0",
     "python-dotenv>=1.0.0",
-    "uv>=0.1.0",
 {% for dep in python_dependencies %}
     "{{ dep }}",
 {% endfor %}
@@ -39,8 +38,8 @@ asyncio_mode = "auto"
 pythonpath = ["src"]
 
 [tool.taskipy.tasks]
-dev  = 'mcp dev "src/{{ package_name }}/server.py"'
-run  = 'mcp run "src/{{ package_name }}/server.py"'
+dev  = 'npx @modelcontextprotocol/inspector python "src/{{ package_name }}/server.py"'
+run  = 'python "src/{{ package_name }}/server.py"'
 test = "python -m pytest"
 lint = "python -m py_compile src/{{ package_name }}/server.py && echo OK"
 

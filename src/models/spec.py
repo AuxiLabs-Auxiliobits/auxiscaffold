@@ -106,6 +106,7 @@ class MCPServerSpec(BaseModel):
     )
     author: str = Field("Developer", description="Author name for generated files")
     version: str = Field("0.1.0", description="Initial semantic version")
+    scaffold_version: str = Field("", description="AuxiScaffold version that generated this project")
 
     @field_validator("server_name", mode="before")
     @classmethod
