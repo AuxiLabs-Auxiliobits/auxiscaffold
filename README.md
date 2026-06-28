@@ -314,7 +314,11 @@ pip install -e ".[dev]"
 
 The MCP Inspector is a browser UI where you can visualise all your tools, call them with test inputs, and see the responses — without needing Claude Desktop.
 
-> **Prerequisite:** Node.js must be installed (required for the Inspector UI). Get it at [nodejs.org](https://nodejs.org).
+> **Prerequisite for the Inspector UI:** `task dev`, `make dev`, and `tasks.ps1 dev` all use
+> [MCP Inspector](https://github.com/modelcontextprotocol/inspector) via `npx`, which requires
+> **Node.js** to be installed on your system. Get it at [nodejs.org](https://nodejs.org).
+> If you prefer not to install Node.js, skip `dev` and use `task run` to start the server
+> for Claude Desktop, or run `python -m pytest` to test tools directly.
 
 **Option A — `tasks.ps1` (Windows, no extra tools needed)**
 
@@ -382,6 +386,7 @@ Restart Claude Desktop — your tools will appear in the tool list automatically
 
 | Command | Description |
 |---|---|
+| `auxiscaffold --version` / `-v` | Show the installed version and exit |
 | `auxiscaffold new DESCRIPTION` | Generate a new MCP server project from a plain-English description |
 | `auxiscaffold add-tool DESCRIPTION` | Add, implement, or update a tool (context-aware 3-state) |
 | `auxiscaffold remove-tool NAME` | Remove a tool and all its related files |

@@ -66,6 +66,26 @@ except Exception:
     _SCAFFOLD_VERSION = "dev"
 
 
+def _version_callback(value: bool) -> None:
+    if value:
+        typer.echo(f"auxiscaffold {_SCAFFOLD_VERSION}")
+        raise typer.Exit()
+
+
+@app.callback(invoke_without_command=True)
+def _main(
+    ctx: typer.Context,
+    version: bool = typer.Option(
+        False, "--version", "-v",
+        callback=_version_callback,
+        is_eager=True,
+        help="Show version and exit.",
+    ),
+) -> None:
+    if ctx.invoked_subcommand is None:
+        typer.echo(ctx.get_help())
+
+
 def _validate_description(text: str, label: str = "Description") -> None:
     """Reject empty or symbol-only descriptions before hitting the API."""
     stripped = text.strip()

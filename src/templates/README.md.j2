@@ -52,6 +52,12 @@ cp .env.example .env
 
 ### 3. Run the server
 
+> **Prerequisite for the Inspector UI:** `task dev`, `make dev`, and `tasks.ps1 dev` all use
+> [MCP Inspector](https://github.com/modelcontextprotocol/inspector) via `npx`, which requires
+> **Node.js** to be installed on your system. Get it at [nodejs.org](https://nodejs.org).
+> If you prefer not to install Node.js, skip `dev` and use `task run` to start the server
+> for Claude Desktop, or run `python -m pytest` to test tools directly.
+
 **Option A — `tasks.ps1` (Windows, no extra tools)**
 
 ```powershell
@@ -88,9 +94,9 @@ npx @modelcontextprotocol/inspector python "src/{{ package_name }}/server.py"
 python "src/{{ package_name }}/server.py"
 ```
 
-> **`mcp dev` vs `mcp run`**
-> - `mcp dev` — starts the server **and** opens the MCP Inspector in your browser so you can test tools interactively.
-> - `mcp run` — starts the server only, no browser. Use this when Claude Desktop (or another client) connects to it.
+> **`dev` vs `run`**
+> - `dev` — starts the server **and** opens the MCP Inspector in your browser so you can test tools interactively. Requires Node.js.
+> - `run` — starts the server only, no browser. Use this when Claude Desktop (or another client) connects to it.
 
 ### 4. Run with Docker
 
