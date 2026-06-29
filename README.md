@@ -540,6 +540,137 @@ auxiscaffold doctor    # verify everything is set up
 
 ---
 
+## Sample Input & Output
+
+### Example 1 — `auxiscaffold new`
+
+**Input:**
+```bash
+auxiscaffold new "A finance reconciliation MCP server that matches bank statement transactions with internal GL records, reconciles general ledger balances against subledgers, and generates audit-ready reconciliation reports."
+```
+
+**Output:**
+```
+✓ Analysing description with Claude AI...
+✓ Extracted 4 tools · 14 parameters
+
+  Tools identified:
+    • match_bank_transactions
+    • reconcile_gl_to_subledger
+    • validate_intercompany_transfers
+    • generate_reconciliation_report
+
+✓ Rendered 29 files → finance_reconciliation_server/
+✓ Done in 11.2s
+```
+
+**Generated structure:**
+```
+finance_reconciliation_server/
+├── src/finance_reconciliation_server/
+│   ├── server.py        ← FastMCP entry point, all tools registered
+│   ├── tools/           ← one .py file per tool
+│   └── models/          ← Pydantic request + response models
+├── tests/               ← one test file per tool
+├── docs/  examples/  .github/workflows/ci.yml
+└── Makefile  Dockerfile  pyproject.toml  requirements.txt
+```
+
+---
+
+### Example 2 — `auxiscaffold add-tool`
+
+**Input:**
+```bash
+auxiscaffold add-tool "validate duplicate invoices by amount and date" --dir finance_reconciliation_server
+```
+
+**Output:**
+```
+  Description: validate duplicate invoices by amount and date
+
+  How would you like to create this tool?
+    1. Scaffold only
+    2. Scaffold + AI implementation
+
+Select an option (1/2) [1]: 2
+
+  Using your description as the business requirement:
+  validate duplicate invoices by amount and date
+  Press Enter to continue, or type a different requirement to override:
+
+  ✓ Tool validate_duplicate_invoices scaffolded and implemented
+    src/.../tools/validate_duplicate_invoices.py  (implementation injected)
+    tests/test_validate_duplicate_invoices.py      (tests injected)
+    server.py · __init__.py · models/              (updated)
+```
+
+---
+
+### Example 3 — `auxiscaffold ask`
+
+**Input:**
+```bash
+auxiscaffold ask "How does the GL reconciliation tool handle unposted transactions?" --dir finance_reconciliation_server
+```
+
+**Output:**
+```
+  Auxi is reading your project...
+
+  The reconcile_gl_to_subledger tool filters transactions by the
+  posted flag before running balance matching. Entries where
+  posted=False are excluded and surfaced separately in the
+  exceptions list as UnmatchedEntry items with reason="unposted".
+
+  To include unposted entries, add an include_unposted: bool
+  parameter to the request model and remove the filter.
+```
+
+---
+
+### Example 4 — `auxiscaffold doctor`
+
+**Input:**
+```bash
+auxiscaffold doctor --dir finance_reconciliation_server
+```
+
+**Output:**
+```
+  AuxiScaffold Doctor — finance_reconciliation_server
+
+  Environment      ████████████  100%  ✓
+  Project          ████████████  100%  ✓
+  Tool Health      ██████████░░   83%  ⚠
+  Tests            ████████████  100%  ✓
+  Documentation    ████████████  100%  ✓
+
+  Overall: 97%  ✓  Publication-ready
+
+  Recommendations:
+    ⚠  2 tools still have NotImplementedError stubs:
+       • reconcile_gl_to_subledger
+       • validate_intercompany_transfers
+       Run: auxiscaffold add-tool <name> --dir . to implement them
+```
+
+---
+
+## Known Limitations
+
+| Limitation | Detail |
+|---|---|
+| **Claude API required** | All AI commands (`new`, `add-tool` option 2, `evolve`, `ask`) require an active `ANTHROPIC_API_KEY`. Scaffold-only operations (`add-tool` option 1, `rename-tool`, `remove-tool`, `generate-readme`) work without it. |
+| **Tool name length** | Tool names are extracted by Claude and capped at ~40 characters in snake_case. Passing an extremely long sentence to `add-tool` may produce a shorter name than the full description. |
+| **Python 3.10+ only** | Both the CLI and the generated projects require Python 3.10 or higher. |
+| **MCP Inspector requires Node.js** | `task dev` / `.\tasks.ps1 dev` open the Inspector via `npx`. Without Node.js, use `task run` (Claude Desktop) or `python -m pytest` (testing) instead. |
+| **Stubs by default** | `auxiscaffold new` scaffolds tool stubs with `NotImplementedError`. Use `auxiscaffold add-tool` to generate the AI implementation per tool. |
+| **Single-spec projects** | Each project is backed by one `.auxiscaffold.json` spec. Multi-service monorepos are not yet supported. |
+| **Internet required** | All Anthropic API calls require outbound HTTPS to `api.anthropic.com`. |
+
+---
+
 ## License
 
 MIT — © Auxiliobits

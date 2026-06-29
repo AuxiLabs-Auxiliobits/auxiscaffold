@@ -483,6 +483,7 @@ def add_tool(
 
     proj = Path(project_dir).resolve()
     spec = _load_spec(proj)
+    is_description = " " in tool_name or len(tool_name) > 30
     snake = _to_snake_name(tool_name)
     state, tool_file = _detect_tool_state(snake, spec, proj)
 
@@ -492,13 +493,22 @@ def add_tool(
     # State 1 — Tool does not exist
     # ─────────────────────────────────────────────────────────────────────
     if state == "missing":
-        console.print(Panel.fit(
-            f"Tool [bold cyan]{snake}[/bold cyan] does not exist.\n\n"
-            "How would you like to create this tool?\n\n"
-            "  [bold green]1.[/bold green] Scaffold only\n"
-            "  [bold green]2.[/bold green] Scaffold + AI implementation",
-            border_style="cyan",
-        ))
+        if is_description:
+            preview = tool_name if len(tool_name) <= 80 else tool_name[:77] + "..."
+            panel_body = (
+                f"[dim]Description:[/dim] [italic]{preview}[/italic]\n\n"
+                "How would you like to create this tool?\n\n"
+                "  [bold green]1.[/bold green] Scaffold only\n"
+                "  [bold green]2.[/bold green] Scaffold + AI implementation"
+            )
+        else:
+            panel_body = (
+                f"Tool [bold cyan]{snake}[/bold cyan] does not exist.\n\n"
+                "How would you like to create this tool?\n\n"
+                "  [bold green]1.[/bold green] Scaffold only\n"
+                "  [bold green]2.[/bold green] Scaffold + AI implementation"
+            )
+        console.print(Panel.fit(panel_body, border_style="cyan"))
         console.print()
         choice = typer.prompt("Select an option (1/2)", default="1").strip()
         if choice not in ("1", "2"):
@@ -507,7 +517,7 @@ def add_tool(
         console.print()
 
         # Use the raw input as description if it looks like one; otherwise prompt
-        if " " in tool_name or len(tool_name) > 30:
+        if is_description:
             description = tool_name
         else:
             console.print("[bold]Describe what this tool should do[/bold]")
@@ -537,12 +547,23 @@ def add_tool(
             return
 
         # Option 2: Scaffold + AI implementation
-        console.print("[bold]Describe the business logic for this tool[/bold]")
-        console.print(
-            '[dim]Example: "validate invoice fields, apply VAT, detect duplicates,'
-            ' return payable amount"[/dim]\n'
-        )
-        impl_desc = typer.prompt("Business requirement").strip()
+        # If the user already passed a sentence/description as the tool argument,
+        # reuse it as the business requirement instead of asking again.
+        if " " in tool_name or len(tool_name) > 30:
+            console.print(f"[dim]Using your description as the business requirement:[/dim]")
+            console.print(f"[italic]{description}[/italic]\n")
+            change = typer.prompt(
+                "Press Enter to continue, or type a different requirement to override",
+                default="",
+            ).strip()
+            impl_desc = change if change else description
+        else:
+            console.print("[bold]Describe the business logic for this tool[/bold]")
+            console.print(
+                '[dim]Example: "validate invoice fields, apply VAT, detect duplicates,'
+                ' return payable amount"[/dim]\n'
+            )
+            impl_desc = typer.prompt("Business requirement").strip()
         if not impl_desc:
             console.print(
                 "[yellow]No requirement provided. Scaffold was created; skipping implementation.[/yellow]"
