@@ -74,6 +74,7 @@ The LLM **never writes code**. It only fills in a structured JSON schema. All so
 | **`ask` (Auxi)** | Project-aware AI assistant — asks about your own codebase using live context |
 | **Rename Tool** | Renames a tool across all files — source, tests, models, imports — with `rename-tool` |
 | **README Generator** | Regenerates the project README from the saved spec after any change |
+| **Intelligent Requirement Validation** | Before calling the API, Claude assesses whether your description (`new`) or requirement (`evolve`) is specific enough — and asks up to 4 targeted follow-up questions if not. Answers are merged into the description automatically. |
 | **Input Validation** | Rejects empty or symbol-only descriptions before calling the API |
 | **Duplicate Prevention** | Prevents duplicate tool names in `add-tool` and `rename-tool` |
 | **Doctor** | 5-section health check: environment, project structure, per-tool status, tests, documentation + scored summary |
@@ -404,6 +405,24 @@ auxiscaffold new "my server" --output-dir ./my_project
 auxiscaffold new "my server" --overwrite        # replace existing directory
 ```
 
+Before analysing your description, AuxiScaffold runs an **intelligent completeness check**. If your description is too vague to design 2–6 meaningful tools, Claude asks up to **4 targeted follow-up questions**. Your answers are merged into the description automatically — no retyping needed.
+
+```
+$ auxiscaffold new "invoice server"
+
+⚠ Your description needs a bit more detail before we can generate a great server.
+
+1. What specific invoice operations should the server support?
+   Your answer []: extract line items from PDF, validate VAT numbers, post to ERP
+
+2. What data sources or systems does the server integrate with?
+   Your answer []: SAP for ERP posting, PDF files as input
+...
+✓ Description enriched with your answers.
+```
+
+If your description is already detailed, the check completes silently and generation proceeds immediately.
+
 | Option | Default | Description |
 |---|---|---|
 | `--output-dir / -o` | server name | Output directory |
@@ -445,6 +464,22 @@ auxiscaffold remove-tool validate_duplicate_invoices --yes --dir finance_reconci
 
 ```bash
 auxiscaffold evolve "add support for multi-currency reconciliation" --dir finance_reconciliation_server
+```
+
+Before planning changes, AuxiScaffold runs an **intelligent requirement clarity check**. If your requirement is too broad (e.g. `"improve it"`, `"make it better"`), Claude asks up to **3 targeted questions** to clarify what specifically should change. Answers are merged into the requirement automatically.
+
+```
+$ auxiscaffold evolve "improve compliance and validation" --dir finance_reconciliation_server
+
+⚠ Your requirement needs a bit more detail before we can plan a precise change.
+
+1. What specific compliance standards should the server validate against?
+   Your answer []: HIPAA and HL7 FHIR
+
+2. Which operations need validation — input, output, or both?
+   Your answer []: both
+...
+✓ Requirement enriched with your answers.
 ```
 
 Runs a 6-step pipeline: load spec → check consistency → analyse with Claude → show plan → confirm → apply.

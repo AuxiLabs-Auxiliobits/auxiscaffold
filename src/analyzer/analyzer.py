@@ -45,6 +45,13 @@ class ImplementationResult:
     function_body: str        # 4-space-indented Python body (replaces the stub)
     test_methods: str         # 4-space-indented test methods (replaces scaffold guard)
 
+
+@dataclass
+class RequirementsAssessment:
+    """Result of assessing whether a description is complete enough for project generation."""
+    is_complete: bool
+    questions: list  # list[str] — targeted follow-up questions; empty when is_complete=True
+
 # ---------------------------------------------------------------------------
 # Constants
 # ---------------------------------------------------------------------------
@@ -272,6 +279,100 @@ _IMPLEMENTATION_SCHEMA: dict = {
 }
 
 
+# Requirements assessment schema
+_ASSESSMENT_SYSTEM_PROMPT = """\
+You are an expert software architect assessing whether a project description
+provides enough detail to design a production-ready MCP (Model Context Protocol)
+server.
+
+A description is COMPLETE when you can confidently infer:
+- The primary business purpose and domain
+- 2 to 6 distinct, meaningful operations (tools) the server should expose
+- The inputs and outputs of each tool
+- Any relevant data sources, entities, or business rules
+
+A description is INCOMPLETE when it is:
+- A single noun phrase or short label with no operational detail
+- Missing the specific operations to perform
+- Missing the data sources or entities involved
+- So vague that reasonable architects would design very different systems
+
+When INCOMPLETE, generate concise, targeted questions that — when answered —
+would provide all missing context. Maximum 4 questions.
+When COMPLETE, return is_complete=true and an empty questions list.
+"""
+
+_ASSESSMENT_SCHEMA: dict = {
+    "name": "assess_requirements",
+    "description": "Assess whether a project description has enough detail to generate a production-ready MCP server.",
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "is_complete": {
+                "type": "boolean",
+                "description": (
+                    "True if the description provides enough information to confidently "
+                    "generate 2-6 meaningful, distinct MCP tools with clear parameters. "
+                    "False if it is too vague or high-level."
+                ),
+            },
+            "questions": {
+                "type": "array",
+                "description": "Targeted follow-up questions when is_complete=false. Empty list when is_complete=true.",
+                "items": {"type": "string"},
+            },
+        },
+        "required": ["is_complete", "questions"],
+    },
+}
+
+# ---------------------------------------------------------------------------
+# Evolution requirement assessment — for `evolve` command
+# ---------------------------------------------------------------------------
+
+_EVOLUTION_ASSESSMENT_SYSTEM_PROMPT = """\
+You are an expert software architect assessing whether an evolution requirement
+is specific enough to plan a precise, minimal change to an existing MCP server.
+
+A requirement is COMPLETE when it clearly states:
+- What specific behaviour, tool, or capability should change
+- What the expected outcome is (new tool, modified logic, new parameter, etc.)
+- Enough context to decide which existing tools are affected
+
+A requirement is INCOMPLETE when it is:
+- A generic improvement phrase with no specific target (e.g. 'make it better',
+  'improve performance', 'enhance the server', 'update it')
+- Missing what specifically should change
+- So broad that the architect cannot determine which tools to add, remove, or update
+
+When INCOMPLETE, generate concise, targeted questions that — when answered —
+would provide all missing context. Maximum 3 questions.
+When COMPLETE, return is_complete=true and an empty questions list.
+"""
+
+_EVOLUTION_ASSESSMENT_SCHEMA: dict = {
+    "name": "assess_evolution_requirement",
+    "description": "Assess whether an evolution requirement is specific enough to plan a precise change to an existing MCP server.",
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "is_complete": {
+                "type": "boolean",
+                "description": (
+                    "True if the requirement clearly states what should change and why. "
+                    "False if it is too vague to determine which tools to add, remove, or update."
+                ),
+            },
+            "questions": {
+                "type": "array",
+                "description": "Targeted follow-up questions when is_complete=false. Empty list when is_complete=true.",
+                "items": {"type": "string"},
+            },
+        },
+        "required": ["is_complete", "questions"],
+    },
+}
+
 # Single-tool schema (used by analyze_tool)
 _TOOL_SCHEMA_SINGLE: dict = {
     "name": "create_mcp_tool",
@@ -307,6 +408,143 @@ _TOOL_SCHEMA_SINGLE: dict = {
 # ---------------------------------------------------------------------------
 
 console = Console()
+
+
+def assess_requirements(
+    description: str,
+    model: str = DEFAULT_MODEL,
+) -> RequirementsAssessment:
+    """Assess whether a plain-English description is detailed enough for project generation.
+
+    Args:
+        description: The user-supplied plain-English project description.
+        model:       Anthropic model name to use.
+
+    Returns:
+        A RequirementsAssessment with is_complete and a list of follow-up questions.
+
+    Raises:
+        RuntimeError: If ANTHROPIC_API_KEY is not set.
+    """
+    api_key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
+    if not api_key:
+        raise RuntimeError(
+            "ANTHROPIC_API_KEY environment variable is not set. "
+            "Export it before running auxiscaffold."
+        )
+
+    client = Anthropic(api_key=api_key)
+
+    try:
+        with console.status("[bold cyan]Assessing description completeness…[/bold cyan]", spinner="dots"):
+            response = client.messages.create(
+                model=model,
+                max_tokens=1024,
+                system=_ASSESSMENT_SYSTEM_PROMPT,
+                tools=[_ASSESSMENT_SCHEMA],
+                tool_choice={"type": "tool", "name": "assess_requirements"},
+                messages=[
+                    {
+                        "role": "user",
+                        "content": (
+                            "Assess whether this project description is complete enough "
+                            "to generate a production-ready MCP server:\n\n"
+                            f"{description}"
+                        ),
+                    }
+                ],
+            )
+    except anthropic.AuthenticationError:
+        raise RuntimeError(
+            "Anthropic API key is invalid or has been revoked. "
+            "Check your ANTHROPIC_API_KEY and try again."
+        )
+    except anthropic.PermissionDeniedError:
+        raise RuntimeError(
+            "Anthropic API key does not have permission to use this model. "
+            "Check your plan at https://console.anthropic.com/"
+        )
+
+    tool_use_block = next(
+        (b for b in response.content if b.type == "tool_use"), None
+    )
+    if tool_use_block is None:
+        # If assessment fails for any reason, treat as complete and proceed
+        return RequirementsAssessment(is_complete=True, questions=[])
+
+    raw: dict = tool_use_block.input
+    return RequirementsAssessment(
+        is_complete=raw.get("is_complete", True),
+        questions=raw.get("questions", []),
+    )
+
+
+def assess_evolution_requirement(
+    requirement: str,
+    model: str = DEFAULT_MODEL,
+) -> RequirementsAssessment:
+    """Assess whether an evolution requirement is specific enough to plan a change.
+
+    Args:
+        requirement: The user-supplied plain-English evolution requirement.
+        model:       Anthropic model name to use.
+
+    Returns:
+        A RequirementsAssessment with is_complete and a list of follow-up questions.
+
+    Raises:
+        RuntimeError: If ANTHROPIC_API_KEY is not set.
+    """
+    api_key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
+    if not api_key:
+        raise RuntimeError(
+            "ANTHROPIC_API_KEY environment variable is not set. "
+            "Export it before running auxiscaffold."
+        )
+
+    client = Anthropic(api_key=api_key)
+
+    try:
+        with console.status("[bold cyan]Assessing requirement clarity…[/bold cyan]", spinner="dots"):
+            response = client.messages.create(
+                model=model,
+                max_tokens=1024,
+                system=_EVOLUTION_ASSESSMENT_SYSTEM_PROMPT,
+                tools=[_EVOLUTION_ASSESSMENT_SCHEMA],
+                tool_choice={"type": "tool", "name": "assess_evolution_requirement"},
+                messages=[
+                    {
+                        "role": "user",
+                        "content": (
+                            "Assess whether this evolution requirement is specific enough "
+                            "to plan a precise change to an existing MCP server:\n\n"
+                            f"{requirement}"
+                        ),
+                    }
+                ],
+            )
+    except anthropic.AuthenticationError:
+        raise RuntimeError(
+            "Anthropic API key is invalid or has been revoked. "
+            "Check your ANTHROPIC_API_KEY and try again."
+        )
+    except anthropic.PermissionDeniedError:
+        raise RuntimeError(
+            "Anthropic API key does not have permission to use this model. "
+            "Check your plan at https://console.anthropic.com/"
+        )
+
+    tool_use_block = next(
+        (b for b in response.content if b.type == "tool_use"), None
+    )
+    if tool_use_block is None:
+        return RequirementsAssessment(is_complete=True, questions=[])
+
+    raw: dict = tool_use_block.input
+    return RequirementsAssessment(
+        is_complete=raw.get("is_complete", True),
+        questions=raw.get("questions", []),
+    )
 
 
 def analyze(description: str, model: str = DEFAULT_MODEL) -> MCPServerSpec:

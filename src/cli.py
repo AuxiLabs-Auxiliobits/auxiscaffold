@@ -40,6 +40,8 @@ from src.analyzer import (
     analyze_implementation,
     analyze_implementation_update,
     ask_question,
+    assess_requirements,
+    assess_evolution_requirement,
     EvolutionPlan,
     ImplementationResult,
 )
@@ -138,9 +140,42 @@ def new(
     _validate_description(description, "Description")
 
     console.print()
+
+    # ── Step 0: Assess whether the description is detailed enough ────────────
+    try:
+        assessment = assess_requirements(description)
+    except RuntimeError as e:
+        console.print(f"[red]Error:[/red] {e}")
+        raise typer.Exit(code=1)
+
+    if not assessment.is_complete:
+        console.print(Panel.fit(
+            "[bold yellow]The description needs a bit more detail[/bold yellow]\n\n"
+            "[dim]To generate a production-ready MCP server, please answer the "
+            "following questions.[/dim]",
+            border_style="yellow",
+        ))
+        console.print()
+
+        answers: list[str] = []
+        for i, question in enumerate(assessment.questions, 1):
+            console.print(f"  [bold cyan]{i}.[/bold cyan] {question}")
+            answer = typer.prompt("   Your answer", default="").strip()
+            answers.append(answer)
+            console.print()
+
+        # Combine original description with Q&A for the full analysis
+        qa_block = "\n".join(
+            f"Q: {q}\nA: {a}"
+            for q, a in zip(assessment.questions, answers)
+            if a
+        )
+        description = f"{description}\n\n{qa_block}" if qa_block else description
+        console.print()
+
     console.print(Panel.fit(
         f"[bold cyan]AuxiScaffold[/bold cyan] — analyzing your description…\n\n"
-        f"[dim]{description}[/dim]",
+        f"[dim]{description[:200]}{'...' if len(description) > 200 else ''}[/dim]",
         border_style="cyan",
     ))
     console.print()
@@ -1197,10 +1232,42 @@ def evolve(
     # ── Step 1: Load spec ─────────────────────────────────────────────────────
     spec = _load_spec(proj)
 
+    # ── Step 0b: Assess whether the requirement is specific enough ────────────
+    try:
+        assessment = assess_evolution_requirement(requirement)
+    except RuntimeError as e:
+        console.print(f"[red]Error:[/red] {e}")
+        raise typer.Exit(code=1)
+
+    if not assessment.is_complete:
+        console.print()
+        console.print(Panel.fit(
+            "[bold yellow]The requirement needs a bit more detail[/bold yellow]\n\n"
+            f"[dim]To plan a precise evolution of [bold]{spec.server_name}[/bold], "
+            "please answer the following questions.[/dim]",
+            border_style="yellow",
+        ))
+        console.print()
+
+        answers: list[str] = []
+        for i, question in enumerate(assessment.questions, 1):
+            console.print(f"  [bold cyan]{i}.[/bold cyan] {question}")
+            answer = typer.prompt("   Your answer", default="").strip()
+            answers.append(answer)
+            console.print()
+
+        qa_block = "\n".join(
+            f"Q: {q}\nA: {a}"
+            for q, a in zip(assessment.questions, answers)
+            if a
+        )
+        requirement = f"{requirement}\n\n{qa_block}" if qa_block else requirement
+        console.print()
+
     console.print()
     console.print(Panel.fit(
         f"[bold cyan]Evolving[/bold cyan] [bold]{spec.server_name}[/bold]\n\n"
-        f"[dim]{requirement}[/dim]",
+        f"[dim]{requirement[:200]}{'...' if len(requirement) > 200 else ''}[/dim]",
         border_style="cyan",
     ))
     console.print()
