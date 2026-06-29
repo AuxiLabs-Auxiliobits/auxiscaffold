@@ -28,6 +28,44 @@
 ---
 {% endfor %}
 
+## Usage Examples
+
+{% for tool in tools %}
+### `{{ tool.name }}`
+
+{{ tool.description }}
+
+**Call via MCP client (Python)**
+
+```python
+result = await session.call_tool(
+    "{{ tool.name }}",
+    arguments={
+{% for param in tool.required_params -%}
+        "{{ param.name }}": {{ param | stub_value }},  # required — {{ param.description }}
+{% endfor -%}
+{% for param in tool.optional_params -%}
+        # "{{ param.name }}": {{ param | stub_value }},  # optional — {{ param.description }}
+{% endfor -%}
+    },
+)
+```
+
+**Sample output**
+
+```json
+{
+    "status": "success",
+    "tool": "{{ tool.name }}",
+    "result": {
+        "description": "{{ tool.return_description if tool.return_description else 'See tool documentation for return schema.' }}"
+    }
+}
+```
+
+---
+{% endfor %}
+
 ## Getting Started
 
 ### 1. Create a virtual environment
@@ -150,6 +188,54 @@ python -m pytest
 ├── docker-compose.yml
 └── .env.example
 ```
+
+---
+
+## Connect to Claude Desktop
+
+Add this server to your Claude Desktop configuration to use it directly from the chat interface.
+
+**Configuration file locations**
+
+| Platform | Path |
+|----------|------|
+| macOS    | `~/Library/Application Support/Claude/claude_desktop_config.json` |
+| Windows  | `%APPDATA%\Claude\claude_desktop_config.json` |
+| Linux    | `~/.config/Claude/claude_desktop_config.json` |
+
+**Step 1 — Open (or create) the config file and add the entry below:**
+
+```json
+{
+  "mcpServers": {
+    "{{ server_name }}": {
+      "command": "python",
+      "args": [
+        "/absolute/path/to/{{ server_name }}/src/{{ package_name }}/server.py"
+      ]
+    }
+  }
+}
+```
+
+> Replace `/absolute/path/to/{{ server_name }}` with the actual directory where this project lives on your machine.
+
+**Step 2 — Restart Claude Desktop.**
+
+After restarting, you should see **{{ server_name | replace('_', ' ') | pascal_case }}** listed as an available integration. The following tools will be accessible:
+
+{% for tool in tools %}
+- **`{{ tool.name }}`** — {{ tool.description }}
+{% endfor %}
+
+---
+
+## Contributing
+
+1. Fork the repository and create a feature branch.
+2. Add or update tests in `tests/` for any behaviour changes.
+3. Run `task test` (or `python -m pytest`) to confirm all tests pass.
+4. Open a pull request with a clear description of what changed and why.
 
 ---
 
