@@ -1,6 +1,6 @@
 [project]
 name = "auxiscaffold"
-version = "0.2.3"
+version = "0.2.5"
 description = "Generate production-ready MCP server scaffolds from plain-English descriptions using AI"
 readme = "README.md"
 requires-python = ">=3.10"

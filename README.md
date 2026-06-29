@@ -9,6 +9,15 @@ auxiscaffold new "finance reconciliation server with bank statement matcher and 
 
 ---
 
+## Demo & Resources
+
+| Resource | Link |
+|---|---|
+| 🎬 **Demo Video** | [Watch on Google Drive](https://drive.google.com/file/d/1TH2T9uH3zR5T3pye3SXri6loXHUbUCW7/view?usp=drive_link) |
+| 📊 **Presentation (PPT)** | [Open in Google Slides](https://docs.google.com/presentation/d/1vgk6V6dPqTTtYJLK0al1AaoB69zsSnvc/edit?usp=drive_link&ouid=100589669434718803385&rtpof=true&sd=true) |
+
+---
+
 ## Executive Summary
 
 **AuxiScaffold** is a developer CLI tool — think `create-react-app`, but for MCP servers.
