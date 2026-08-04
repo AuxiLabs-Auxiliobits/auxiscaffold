@@ -1,0 +1,58 @@
+# Architecture — {{ server_name }}
+
+## Overview
+
+**Domain:** {{ domain }}
+
+{{ description }}
+
+## Project Structure
+
+```
+src/{{ package_name }}/
+├── server.py          # FastMCP entry point — registers all tools
+├── config.py          # Environment-based configuration
+├── tools/             # One file per MCP tool
+├── models/            # Pydantic request & response models
+├── services/          # Business logic layer
+└── utils/             # Shared helpers
+```
+
+## Tool → Service Flow
+
+```
+MCP Client
+    │
+    ▼
+FastMCP (server.py)
+    │
+    ▼
+Tool function (tools/<name>.py)
+    │
+    ├── Validates input via Request model
+    ├── Delegates logic to Service class
+    └── Returns Response model
+```
+
+## Tools
+
+{% for tool in tools %}
+### `{{ tool.name }}`
+{{ tool.description }}
+
+| Parameter | Type | Required |
+|-----------|------|----------|
+{% for param in tool.parameters %}
+| `{{ param.name }}` | `{{ param.type }}` | {{ "Yes" if param.required else "No" }} |
+{% endfor %}
+
+**Returns:** `{{ tool.return_type }}` — {{ tool.return_description }}
+
+{% endfor %}
+
+## Design Decisions
+
+- **src layout** — prevents import confusion between installed and source packages
+- **One file per tool** — easy to navigate, test, and extend independently
+- **Pydantic models** — strict input validation at the tool boundary
+- **Service layer** — separates MCP protocol concerns from business logic

@@ -1,0 +1,36 @@
+# Tools Reference — {{ server_name }}
+
+{% for tool in tools %}
+## `{{ tool.name }}`
+
+{{ tool.description }}
+
+### Parameters
+
+| Name | Type | Required | Default | Description |
+|------|------|----------|---------|-------------|
+{% for param in tool.parameters %}
+| `{{ param.name }}` | `{{ param.type }}` | {{ "✓" if param.required else "—" }} | {{ param.default | python_literal if not param.required else "—" }} | {{ param.description }} |
+{% endfor %}
+
+### Returns
+
+**Type:** `{{ tool.return_type }}`
+
+{{ tool.return_description }}
+
+### Implementation
+
+```python
+# src/{{ package_name }}/tools/{{ tool.name }}.py
+from {{ package_name }}.tools.{{ tool.name }} import {{ tool.name }}
+
+result = {{ tool.name }}(
+{% for param in tool.required_params %}
+    {{ param.name }}=<{{ param.type }}>,
+{% endfor %}
+)
+```
+
+---
+{% endfor %}

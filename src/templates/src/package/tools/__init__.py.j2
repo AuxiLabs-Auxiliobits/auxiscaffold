@@ -1,0 +1,13 @@
+"""Tool registry — exports all tool functions for server.py."""
+
+from __future__ import annotations
+
+{% for tool in tools %}
+from {{ package_name }}.tools.{{ tool.name }} import {{ tool.name }}
+{% endfor %}
+
+__all__ = [
+{% for tool in tools %}
+    "{{ tool.name }}",
+{% endfor %}
+]

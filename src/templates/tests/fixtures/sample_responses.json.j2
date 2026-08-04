@@ -1,0 +1,11 @@
+{
+  "_comment": "Sample response fixtures for {{ server_name }} tests",
+{% for tool in tools %}
+  "{{ tool.name }}": {
+    "success": true,
+    "data": {},
+    "error": null
+  }{% if not loop.last %},{% endif %}
+
+{% endfor %}
+}

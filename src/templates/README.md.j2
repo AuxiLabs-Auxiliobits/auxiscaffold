@@ -1,0 +1,242 @@
+# {{ package_name | upper | replace("_", " ") }}
+
+> {{ description }}
+
+**Domain:** {{ domain }}
+**Version:** {{ version }}
+**Author:** {{ author }}
+
+---
+
+## Tools
+
+{% for tool in tools %}
+### `{{ tool.name }}`
+
+{{ tool.description }}
+
+**Parameters:**
+
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+{% for param in tool.parameters -%}
+| `{{ param.name }}` | `{{ param.type }}` | {{ "Yes" if param.required else "No" }} | {{ param.description }} |
+{% endfor %}
+
+**Returns:** `{{ tool.return_type }}` — {{ tool.return_description }}
+
+---
+{% endfor %}
+
+## Usage Examples
+
+{% for tool in tools %}
+### `{{ tool.name }}`
+
+{{ tool.description }}
+
+**Call via MCP client (Python)**
+
+```python
+result = await session.call_tool(
+    "{{ tool.name }}",
+    arguments={
+{% for param in tool.required_params -%}
+        "{{ param.name }}": {{ param | stub_value }},  # required — {{ param.description }}
+{% endfor -%}
+{% for param in tool.optional_params -%}
+        # "{{ param.name }}": {{ param | stub_value }},  # optional — {{ param.description }}
+{% endfor -%}
+    },
+)
+```
+
+**Sample output**
+
+```json
+{
+    "status": "success",
+    "tool": "{{ tool.name }}",
+    "result": {
+        "description": "{{ tool.return_description if tool.return_description else 'See tool documentation for return schema.' }}"
+    }
+}
+```
+
+---
+{% endfor %}
+
+## Getting Started
+
+### 1. Create a virtual environment
+
+```bash
+# Windows
+python -m venv .venv
+.venv\Scripts\pip install -e ".[dev]"
+
+# macOS / Linux
+python -m venv .venv
+source .venv/bin/activate
+pip install -e ".[dev]"
+```
+
+### 2. Configure environment
+
+```bash
+cp .env.example .env
+# Edit .env with your values
+```
+
+### 3. Run the server
+
+> **Prerequisite for the Inspector UI:** `task dev`, `make dev`, and `tasks.ps1 dev` all use
+> [MCP Inspector](https://github.com/modelcontextprotocol/inspector) via `npx`, which requires
+> **Node.js** to be installed on your system. Get it at [nodejs.org](https://nodejs.org).
+> If you prefer not to install Node.js, skip `dev` and use `task run` to start the server
+> for Claude Desktop, or run `python -m pytest` to test tools directly.
+
+**Option A — `tasks.ps1` (Windows, no extra tools)**
+
+```powershell
+.\tasks.ps1 dev     # MCP Inspector UI  (development, opens browser)
+.\tasks.ps1 run     # raw server only   (what Claude Desktop connects to)
+.\tasks.ps1 test    # run pytest
+```
+
+**Option B — `task` shortcuts (cross-platform, requires step 1 install)**
+
+> `task` is provided by [taskipy](https://github.com/taskipy/taskipy) installed in step 1.
+
+```bash
+task dev    # MCP Inspector UI
+task run    # raw server only
+task test   # run pytest
+```
+
+**Option C — Makefile (macOS / Linux)**
+
+```bash
+make dev    # MCP Inspector UI
+make run    # raw server only
+make test   # run pytest
+```
+
+**Option D — full command (any OS)**
+
+```bash
+# with Inspector UI (requires Node.js)
+npx @modelcontextprotocol/inspector python "src/{{ package_name }}/server.py"
+
+# without Inspector (raw stdio server)
+python "src/{{ package_name }}/server.py"
+```
+
+> **`dev` vs `run`**
+> - `dev` — starts the server **and** opens the MCP Inspector in your browser so you can test tools interactively. Requires Node.js.
+> - `run` — starts the server only, no browser. Use this when Claude Desktop (or another client) connects to it.
+
+### 4. Run with Docker
+
+```bash
+docker build -t {{ package_name }} .
+docker run -p 8000:8000 --env-file .env {{ package_name }}
+```
+
+## Development
+
+### Run tests
+
+```bash
+.\tasks.ps1 test   # Windows (no extra tools)
+task test          # any OS after pip install -e ".[dev]"
+# or directly:
+python -m pytest
+```
+
+### Project structure
+
+```
+{{ server_name }}/
+├── src/
+│   └── {{ package_name }}/
+│       ├── __init__.py
+│       ├── server.py          # FastMCP entry point
+│       ├── config.py          # Environment config
+│       ├── tools/             # One file per tool
+{% for tool in tools %}
+│       │   ├── {{ tool.name }}.py
+{% endfor %}
+│       ├── models/
+│       │   ├── requests.py    # Pydantic input models
+│       │   └── responses.py   # Pydantic output models
+│       ├── services/          # Business logic layer
+│       └── utils/             # Shared helpers
+├── tests/
+{% for tool in tools %}
+│   ├── test_{{ tool.name }}.py
+{% endfor %}
+│   └── fixtures/
+├── docs/
+│   ├── architecture.md
+│   ├── tools.md
+│   └── api.md
+├── examples/
+├── pyproject.toml
+├── Makefile
+├── Dockerfile
+├── docker-compose.yml
+└── .env.example
+```
+
+---
+
+## Connect to Claude Desktop
+
+Add this server to your Claude Desktop configuration to use it directly from the chat interface.
+
+**Configuration file locations**
+
+| Platform | Path |
+|----------|------|
+| macOS    | `~/Library/Application Support/Claude/claude_desktop_config.json` |
+| Windows  | `%APPDATA%\Claude\claude_desktop_config.json` |
+| Linux    | `~/.config/Claude/claude_desktop_config.json` |
+
+**Step 1 — Open (or create) the config file and add the entry below:**
+
+```json
+{
+  "mcpServers": {
+    "{{ server_name }}": {
+      "command": "python",
+      "args": [
+        "/absolute/path/to/{{ server_name }}/src/{{ package_name }}/server.py"
+      ]
+    }
+  }
+}
+```
+
+> Replace `/absolute/path/to/{{ server_name }}` with the actual directory where this project lives on your machine.
+
+**Step 2 — Restart Claude Desktop.**
+
+After restarting, you should see **{{ server_name | replace('_', ' ') | pascal_case }}** listed as an available integration. The following tools will be accessible:
+
+{% for tool in tools %}
+- **`{{ tool.name }}`** — {{ tool.description }}
+{% endfor %}
+
+---
+
+## Contributing
+
+1. Fork the repository and create a feature branch.
+2. Add or update tests in `tests/` for any behaviour changes.
+3. Run `task test` (or `python -m pytest`) to confirm all tests pass.
+4. Open a pull request with a clear description of what changed and why.
+
+---
+
+*Generated by [AuxiScaffold](https://github.com/auxiliobits/auxiscaffold)*

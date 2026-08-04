@@ -1,20 +1,69 @@
-# ── Core dependencies ─────────────────────────────────────────────────────────
-# Add your dependencies here.
-# Example: anthropic>=0.25.0
+# auxiscaffold — pinned runtime + dev dependencies
+# Generated from: uv pip freeze (Python 3.14, June 2026)
+#
+# Install everything (deps + CLI):  pip install -r requirements.txt
+# Install from PyPI instead:        pip install auxiscaffold
 
-# ── MCP SDK (all MCP server briefs) ──────────────────────────────────────────
-# mcp>=1.0.0  # Uncomment if using MCP
+# ── Package itself (editable) ─────────────────────────────────────────────────
+-e .
 
-# ── Agent frameworks ──────────────────────────────────────────────────────────
-# langgraph>=0.1.0  # Uncomment if using LangGraph
+# ── Core runtime ──────────────────────────────────────────────────────────────
+anthropic==0.105.2
+jinja2==3.1.6
+mcp==1.27.2
+pydantic==2.13.4
+rich==15.0.0
+structlog==25.5.0
+typer==0.26.4
 
-# ── Data handling ─────────────────────────────────────────────────────────────
-pandas>=2.0.0
-pydantic>=2.0.0
+# ── Anthropic SDK transitive deps ─────────────────────────────────────────────
+anyio==4.13.0
+certifi==2026.5.20
+distro==1.9.0
+h11==0.16.0
+httpcore==1.0.9
+httpx==0.28.1
+httpx-sse==0.4.3
+idna==3.17
+jiter==0.15.0
+sniffio==1.3.1
 
-# ── Demo UI ───────────────────────────────────────────────────────────────────
-gradio>=4.0.0
+# ── Pydantic transitive deps ──────────────────────────────────────────────────
+annotated-types==0.7.0
+pydantic-core==2.46.4
+pydantic-settings==2.14.1
+python-dotenv==1.2.2
+typing-extensions==4.15.0
+typing-inspection==0.4.2
 
-# ── Testing ───────────────────────────────────────────────────────────────────
-pytest>=8.0.0
-pytest-asyncio>=0.23.0
+# ── MCP / server transitive deps ──────────────────────────────────────────────
+click==8.4.1
+colorama==0.4.6
+docstring-parser==0.18.0
+jsonschema==4.26.0
+jsonschema-specifications==2025.9.1
+markdown-it-py==4.2.0
+markupsafe==3.0.3
+mdurl==0.1.2
+packaging==26.2
+pyjwt==2.13.0
+python-multipart==0.0.29
+referencing==0.37.0
+rpds-py==2026.5.1
+shellingham==1.5.4
+sse-starlette==3.4.4
+starlette==1.2.1
+uvicorn==0.48.0
+attrs==26.1.0
+cffi==2.0.0
+cryptography==48.0.0
+pycparser==3.0
+pygments==2.20.0
+
+# ── Dev / test ────────────────────────────────────────────────────────────────
+pytest==9.0.3
+iniconfig==2.3.0
+pluggy==1.6.0
+
+# ── Windows only ──────────────────────────────────────────────────────────────
+pywin32==311; sys_platform == "win32"

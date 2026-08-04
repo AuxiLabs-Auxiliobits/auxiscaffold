@@ -1,0 +1,41 @@
+# API Reference — {{ server_name }}
+
+This server exposes the following MCP tools via the FastMCP protocol.
+
+## Connection
+
+**Transport:** stdio (default) or SSE
+
+```bash
+# stdio (for Claude Desktop / Cursor)
+python -m {{ package_name }}.server
+
+# SSE / HTTP
+mcp run src/{{ package_name }}/server.py --transport sse --port 8000
+```
+
+## Tools
+
+{% for tool in tools %}
+### `{{ tool.name }}`
+
+**Description:** {{ tool.description }}
+
+**Input schema:**
+```json
+{
+{% for param in tool.parameters %}
+  "{{ param.name }}": {
+    "type": "{{ param.type }}",
+    "description": "{{ param.description }}"{% if not param.required %},
+    "default": {{ param.default | python_literal }}{% endif %}
+
+  }{% if not loop.last %},{% endif %}
+
+{% endfor %}
+}
+```
+
+**Output:** `{{ tool.return_type }}` — {{ tool.return_description }}
+
+{% endfor %}
