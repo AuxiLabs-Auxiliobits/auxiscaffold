@@ -719,3 +719,15 @@ auxiscaffold doctor --dir finance_reconciliation_server
 
 MIT — © Auxiliobits
 
+
+
+---
+
+## Built By
+
+| Name | GitHub |
+|------|--------|
+| Sanya Sachdeva | [@SanyaSachdeva05](https://github.com/SanyaSachdeva05) |
+| Navdeep Singh | [@NavdeepSingh1001](https://github.com/NavdeepSingh1001) |
+
+Built during the **AuxiLab Founding Hackathon** by [Auxiliobits Technologies](https://auxiliobits.com) · [AuxiLab Catalogue](https://auxiliobits.com/auxilab)
